@@ -1,0 +1,6 @@
+{
+  "name": "2027 — The Little Planner",
+  "description": "An aesthetic, interactive, animated 2027 digital stationery planner covering all 12 months with daily, weekly, and monthly views, habits, goals, notes, stickers, themes, 3D desk studio, cloud sync, and live web-grounded planning ideas.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -46,6 +46,7 @@ import type {
   WeeklyEntry,
 } from './types/planner';
 import { LandingPage } from './components/LandingPage';
+import { AuthGate } from './components/AuthGate';
 import { AuthModal } from './components/AuthModal';
 import { ConfettiBurst } from './components/ConfettiBurst';
 import { HomeView } from './components/views/HomeView';
@@ -134,6 +135,7 @@ export default function App() {
 
   // Auth state (custom session token strictly held in React memory ref, never localStorage)
   const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
   const sessionTokenRef = useRef<string | null>(null);
   const [syncState, setSyncState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const syncTimerRef = useRef<number | null>(null);
@@ -244,8 +246,10 @@ export default function App() {
           provider: 'google',
         };
         setUser(authUser);
+        setEntered(true);
         void pullCloudSnapshot();
       }
+      setAuthReady(true);
     });
     return () => unsub();
   }, [pullCloudSnapshot]);
@@ -277,6 +281,10 @@ export default function App() {
   }, [data.settings.ambientSound]);
 
   const handleOpenPlanner = (target?: NavSection, monthIdx?: number) => {
+    if (!user) {
+      setAuthModalOpen(true);
+      return;
+    }
     if (typeof monthIdx === 'number') {
       setActiveYear(2027);
       setActiveMonth(monthIdx);
@@ -521,12 +529,14 @@ export default function App() {
       sessionTokenRef.current = null;
     }
     setUser(authUser);
+    setEntered(true);
     void pullCloudSnapshot(sessionToken);
   };
 
   const handleSignOut = async () => {
     sessionTokenRef.current = null;
     setUser(null);
+    setEntered(false);
     setSyncState('idle');
     try {
       await logOutFirebase();
@@ -587,7 +597,13 @@ export default function App() {
         onAuthenticated={handleAuthenticated}
       />
 
-      {!entered ? (
+      {!authReady ? (
+        <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-sm text-[var(--text-secondary)]">
+          Opening your 2027 planner...
+        </div>
+      ) : !user ? (
+        <AuthGate coverId={data.settings.coverId} onAuthenticated={handleAuthenticated} />
+      ) : !entered ? (
         <LandingPage
           coverId={data.settings.coverId}
           animationsEnabled={data.settings.animationsEnabled}
